@@ -1,129 +1,125 @@
-# Validator Report — q3 선택지 확장(2→3개) 검증
-
-검증 일시: 2026-06-24
-검증 대상: js/data.js, js/engine.js, index.html
+# 02_validator_report.md
+검증 일시: 2026-07-26  
+대상: js/data.js (3차 수정 — kimchijjigae 승격 + cvs-dosirak/cvs-ramen 신규 + chikin fallback), index.html
 
 ---
 
-## 1. 모듈 계약
+## 1. 필수 DOM ID 19개
 
 | 항목 | 결과 | 근거 |
-|------|------|------|
-| `export const DATA` 존재 | PASS | data.js 3행: `export const DATA = {` |
-| `export const LOADING_MESSAGES` 존재 | PASS | data.js 141행: `export const LOADING_MESSAGES = [` |
-| `DATA.quiz` 3문항 | PASS | q1·q2·q3 각 1개, 배열 길이 3 |
-| q3 선택지 3개 | PASS | broke / normal / rich 3개 옵션 확인 |
-| `fallback: true` 정확히 1개 | PASS | data.js 128행 김치찌개 단 1개만 존재 |
+|---|---|---|
+| landing-screen, quiz-screen, loading-screen, result-screen, start-btn, progress-text, progress-dots, question-text, options, loading-msg, result-menu, result-message, rx-dosage, rx-sideeffect, rx-combo, barcode-num, share-kakao, share-insta, retry-btn | **PASS** | index.html grep — 19/19 전부 확인 (L61, L72, L80, L84, L86, L92, L93, L97, L99, L103, L123, L124, L133, L137, L141, L147, L156, L160, L166). 변경·누락 없음. |
 
 ---
 
-## 2. 처방 필드 완전성
-
-results 총 10개 (비-fallback 9개 + fallback 1개).
-
-| id | tags | menu | message | dosage | sideEffect | combo | share | 결과 |
-|----|------|------|---------|--------|------------|-------|-------|------|
-| pyeongnaengmyeon | O | O | O | O | O | O | O | PASS |
-| maeun-galbijjim | O | O | O | O | O | O | O | PASS |
-| cheese-donkatsu | O | O | O | O | O | O | O | PASS |
-| tteokbokki | O | O | O | O | O | O | O | PASS |
-| soondubu-jjigae | O | O | O | O | O | O | O | PASS |
-| jeyuk-bokkeum | O | O | O | O | O | O | O | PASS |
-| samgyeopsal | O | O | O | O | O | O | O | PASS |
-| salad | O | O | O | O | O | O | O | PASS |
-| budae-jjigae | O | O | O | O | O | O | O | PASS |
-| kimchijjigae (fallback) | O(빈배열) | O | O | O | O | O | O | PASS |
-
-모든 필드 완전성: **PASS**
-
----
-
-## 3. 필수 DOM ID 18개
-
-`index.html` 내 Grep 결과.
-
-| id | 존재 |
-|----|------|
-| landing-screen | PASS (64행) |
-| quiz-screen | PASS (83행) |
-| loading-screen | PASS (100행) |
-| result-screen | PASS (106행) |
-| start-btn | PASS (75행) |
-| progress-text | PASS (87행) |
-| progress-dots | PASS (89행) |
-| question-text | PASS (95행) |
-| options | PASS (96행) |
-| loading-msg | PASS (102행) |
-| result-menu | PASS (126행) |
-| result-message | PASS (127행) |
-| rx-dosage | PASS (136행) |
-| rx-sideeffect | PASS (140행) |
-| rx-combo | PASS (144행) |
-| share-kakao | PASS (159행) |
-| share-insta | PASS (163행) |
-| retry-btn | PASS (169행) |
-
-18개 전부 존재: **PASS**
-
----
-
-## 4. 태그 시뮬레이션 (27경로)
-
-실행: `node -e "Promise.all([import('./js/data.js'),import('./js/engine.js')]).then(...)"`
-
-실행 결과:
-```
-paths 27 fallback 0
-{
-  "평양냉면": 6,
-  "순두부찌개": 2,
-  "매운 갈비찜": 3,
-  "제육볶음": 5,
-  "치즈 돈까스": 3,
-  "떡볶이": 3,
-  "부대찌개": 1,
-  "삼겹살": 4
-}
-```
+## 2. 모듈 무결성
 
 | 항목 | 결과 | 근거 |
-|------|------|------|
-| 총 경로 = 27 | PASS | 3×3×3 = 27 경로 전부 순회 |
-| fallback = 0 | PASS | q1 선택이 항상 score>=1 보장 |
-| 최대 독식 < 14경로(50%) | PASS | 최다 평양냉면 6경로(22.2%) |
-
-**WARN: 샐러드(id=salad) 도달 경로 0**
-
-- 원인: salad 태그 = `['mild', 'rich', 'normal']`. `normal`과 `rich`는 q3의 서로 다른 선택지라 동시 선택 불가 → 실제 최대 교집합 1점.
-- 경합 상황: `mild + X + rich` 경로에서 순두부찌개(mild·tired·rich, 점수 2)와 매운 갈비찜(spicy·angry·rich, 점수 2)이 항상 앞서 샐러드(점수 1)를 이긴다. `mild + X + normal` 경로에서도 평양냉면(mild·tired·broke·normal, 점수 2) 또는 제육볶음(spicy·survive·normal, 점수 2) 등이 먼저 선택된다.
-- 이는 FAIL이 아닌 **WARN**으로 분류 (분포 50% 쏠림 없음, fallback=0). 단, 현행 태그 구성으로 샐러드는 실제 처방 불가 상태.
-- 수정 책임 위치: `js/data.js` → `salad` 항목의 `tags` 배열
-- 권장 수정 예: `['mild', 'rich', 'normal']` → `['mild', 'survive', 'rich']` 또는 `['mild', 'tired', 'normal']` 등 q1·q2·q3 각 1개씩 조합으로 변경
+|---|---|---|
+| `export const DATA` | **PASS** | js/data.js L3, node 동적 import 성공 |
+| `export const LOADING_MESSAGES` | **PASS** | js/data.js L307, import 후 `!= null` 확인 |
+| `export function getResult` | **PASS** | js/engine.js L11, typeof === 'function' |
+| DATA.quiz.length | **PASS** | 3 (q1/q2/q3) |
+| DATA.results.length | **PASS** | 22 (정식 21 + fallback 1) |
 
 ---
 
-## 5. JS 구문
+## 3. results[] 필드 완결성
 
-```
-node --check js/data.js → SYNTAX OK
-```
-
-| 파일 | 결과 |
-|------|------|
-| js/data.js | PASS |
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 필수 필드 (id/tags/menu/message/dosage/sideEffect/combo/share) | **PASS** | 22개 전수 검사 — FAIL 0건 |
+| emoji (선택) | **PASS** | 22개 전부 존재 |
+| barcode (→#barcode-num) | **PASS** | 22개 전부 존재 |
+| tags가 Array | **PASS** | 22개 전부 배열 |
 
 ---
 
-## 종합 결과
+## 4. fallback 항목
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| fallback: true 항목 수 | **PASS** | 정확히 1개 (chikin) |
+| fallback id | **PASS** | chikin |
+| fallback tags | **PASS** | `[]` (빈 배열) |
+
+---
+
+## 5. 27경로 전수 시뮬레이션 (실제 엔진 import)
+
+엔진: `getResult(path, DATA.results)` — q1 태그(mild/spicy/greasy) ×2 가중치 적용.  
+각 경로를 20회 반복 실행, 반환 ID 집합으로 동점(무작위) 여부 판정.
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 총 경로 수 | **PASS** | 27 (맛3 × 멘탈3 × 예산3) |
+| fallback 도달 경로 | **PASS** | 0 |
+| 동점(무작위) 경로 | **PASS** | 0 — 27경로 전부 결정론적 단일 승자 |
+| 미사용 정식 결과 | **PASS** | 0 — 21개 전부 최소 1경로 이상 확보 |
+| chikin 사용 경로 | **PASS** | 0 (안전망 역할, 정상) |
+
+**경로별 승자 요약 (동점 분포 없음):**
+
+| 결과 id | 승리 경로 수 |
+|---|---|
+| pyeongnaengmyeon | 1 |
+| maeun-galbijjim | 1 |
+| cheese-donkatsu | 1 |
+| tteokbokki | 2 |
+| soondubu-jjigae | 1 |
+| jeyuk-bokkeum | 1 |
+| samgyeopsal | 1 |
+| salad | 1 |
+| budae-jjigae | 1 |
+| bibimbap | 1 |
+| ramen | 1 |
+| malatang | 1 |
+| oil-pasta | 2 |
+| janchi-guksu | 2 |
+| maeun-ramyeon | 2 |
+| jjamppong | 1 |
+| gopchang | 2 |
+| wang-donkatsu | 2 |
+| kimchijjigae (승격) | 1 |
+| cvs-dosirak (신규) | 1 |
+| cvs-ramen (신규) | 1 |
+| chikin / fallback | 0 |
+| **합계** | **27** |
+
+---
+
+## 6. 신규 ID 충돌 검사
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| kimchijjigae | **PASS** | count=1, 고유 |
+| cvs-dosirak | **PASS** | count=1, 고유 |
+| cvs-ramen | **PASS** | count=1, 고유 |
+| chikin | **PASS** | count=1, 고유 |
+| 전체 ID 고유성 | **PASS** | Set(22) === Array.length(22) |
+
+---
+
+## 7. 카피 톤 일관성
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| B급 처방 문체 (반말 2인칭, 공감→팩폭→처방) | **PASS** | 신규 4개 전부 반말, 팩폭→처방 구조 |
+| share 해시태그 3개 내외 | **PASS** | 22개 전수 검사 — 모든 항목 2~4개 범위 내 |
+| share에 #점심처방전 포함 | **PASS** | 22개 전부 포함 |
+
+---
+
+## 최종 요약
 
 | 검증 항목 | 결과 |
-|-----------|------|
-| 1. 모듈 계약 | PASS |
-| 2. 처방 필드 완전성 | PASS |
-| 3. 필수 DOM ID 18개 | PASS |
-| 4. 태그 시뮬레이션 | PASS (WARN 1개) |
-| 5. JS 구문 | PASS |
+|---|---|
+| DOM ID 19개 | PASS |
+| 모듈 무결성 | PASS |
+| 필드 완결성 | PASS |
+| fallback 1개(chikin, tags:[]) | PASS |
+| 27경로 시뮬레이션 (동점0/fallback0/미사용0) | PASS |
+| 신규 ID 충돌 없음 | PASS |
+| 카피 톤 일관성 | PASS |
 
-**FAIL: 0개 / WARN: 1개**
-
-WARN 내용: `salad`(id=salad) 태그 `['mild', 'rich', 'normal']`에 q3 동일 문항 태그(`normal`, `rich`) 2개가 포함돼 구조적으로 도달 불가. 27개 경로 중 샐러드 처방 0회. 수정 필요 위치: `js/data.js` salad 항목 `tags` 배열.
+**전 항목 PASS. 배포 가능.**
