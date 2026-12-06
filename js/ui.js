@@ -50,6 +50,8 @@ export function showLoading(messages, callback) {
       callback();
     } catch (e) {
       console.error('[showLoading] 결과 렌더 실패:', e);
+      toast('처방전 조제에 실패했어요. 다시 시도해 주세요 🙏');
+      show('landing-screen'); // 로딩 화면에 멈춰 있지 않도록 처음으로 복귀
     }
   }, 2500);
 }
@@ -60,7 +62,7 @@ export function renderResult(result) {
   $('rx-dosage').textContent = result.dosage;
   $('rx-sideeffect').textContent = result.sideEffect;
   $('rx-combo').textContent = result.combo;
-  if (result.barcode) $('barcode-num').textContent = result.barcode;
+  $('barcode-num').textContent = result.barcode || ''; // 없으면 이전 결과의 바코드가 남지 않게 비움
 }
 
 export function toast(msg) {

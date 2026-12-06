@@ -22,8 +22,25 @@ async function renderCardPng(cardEl) {
   return toPng(cardEl, { pixelRatio: 2, cacheBust: true, backgroundColor: '#ffffff' });
 }
 
+/* 결과 화면이 뜬 직후 호출 — 이미지 라이브러리·폰트를 미리 받아 공유 버튼 반응을 빠르게 한다.
+ * (모바일은 버튼을 누른 뒤 너무 오래 걸리면 공유창이 거절될 수 있음) 실패해도 조용히 무시. */
+export function prewarmShare() {
+  loadLib().catch(() => {});
+}
+
+let busy = false; // 이미지 생성·공유 진행 중 연타 방지
+
 export async function shareImage(cardEl, result) {
-  if (!cardEl) return;
+  if (!cardEl || busy) return;
+  busy = true;
+  try {
+    await doShareImage(cardEl, result);
+  } finally {
+    busy = false;
+  }
+}
+
+async function doShareImage(cardEl, result) {
   let dataUrl;
   try {
     dataUrl = await renderCardPng(cardEl);
@@ -47,8 +64,11 @@ export async function shareImage(cardEl, result) {
       track('image_share', { menu: result && result.menu });
       return;
     }
-  } catch (_) {
-    /* 공유 취소 또는 미지원 → 다운로드 폴백 */
+  } catch (e) {
+    // 사용자가 공유창을 그냥 닫은 경우: 저장·토스트·트래킹 모두 하지 않는다
+    // (안 그러면 취소한 사람이 image_save로 집계되어 공유율이 부풀려짐)
+    if (e && e.name === 'AbortError') return;
+    /* 그 외(미지원·권한 거절 등) → 다운로드 폴백 */
   }
 
   // 2) 다운로드 폴백 (데스크톱 등)

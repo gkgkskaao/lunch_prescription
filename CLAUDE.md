@@ -68,3 +68,10 @@ node -e "Promise.all([import('./js/data.js'),import('./js/engine.js')]).then(([d
 ```
 
 JS 파일 편집 시 PostToolUse 훅이 `node --check`로 구문을 자동 검증한다 (`.claude/settings.json`).
+
+## 운영 정보 (코드·plan.md로 확인해 보충, 2026-12-06)
+
+- **호스팅**: Vercel 정적 배포 (https://lunch-prescription.vercel.app). 저장소 github.com/gkgkskaao/lunch_prescription, 기본 브랜치 `master`.
+- **데이터 저장**: 서버·DB 없음. 사용자 정보를 저장하지 않음(로그인·결제 없음). 콘텐츠는 `js/data.js` 한 파일.
+- **외부 연동**: Kakao JS SDK(공유, 허용 도메인은 위 Vercel 주소 단일 등록), Google Analytics 4(측정 ID는 `index.html`, 이벤트 이름은 `js/app.js`·`js/share.js`의 `track()` 호출 참고), Tailwind CDN, html-to-image(esm.sh, 버전 고정).
+- **용도**: 수익화가 아니라 B2B 제품 3sec-menu-recommender 영업 보조 증거(공유율 수치). 자세한 방향은 plan.md 상단.
